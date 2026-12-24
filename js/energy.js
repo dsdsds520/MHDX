@@ -96,7 +96,7 @@ function action(id){
  const labels={calendar:'展开年度能耗日历',tab10:'用电全校按日',tab11:'用电分区分时',tab20:'用水全校按日',tab21:'用水分区按日',zone1:'分区用电明细',zone2:'分区用水明细',rank0:'排放源排行',rank1:'分区用电排行',rank2:'分区用水排行',records:'全部记录',alert0:'第一条告警',alert1:'第二条告警',report:'碳排报告'}
  for(let g of els('[data-key]'))bind(g,()=>action(g.dataset.key),labels[g.dataset.key])
  if(page==='11'){
- menu({})
+ menu(Object.fromEntries(['电表可视','水表可视','气表可视','智慧能源站','零碳项目'].map((x,i)=>[x,()=>action(['meter0','meter1','meter2','station','project'][i])])))
  hit(3008,486,506,211,openHeat,'能耗日历')
  }
 }

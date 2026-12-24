@@ -29,18 +29,18 @@ function table(cols,rows){
 }
 const pairs=rows=>'<dl>'+rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'
 const opt=(a)=>a.map(x=>'<option>'+x+'</option>').join('')
-function current(){const k=location.hash.slice(1);return Object.hasOwn(pages,k)||campusScenes.has(k)?k:'01'}
+function current(){const k=location.hash.slice(1);return Object.hasOwn(pages,k)?k:'01'}
 function go(id){
  modal.close()
- if(!Object.hasOwn(pages,id)&&!campusScenes.has(id))return
+ if(!Object.hasOwn(pages,id))return
  if(current()!==id){navStack.push(current());history.pushState(null,'','#'+id)}
  render()
 }
 function back(){
  if(modal.open)return modal.close()
+ if(page==='01'&&overviewBack())return
  if(scale!==1)return zoom(1)
  if(navStack.length)history.back()
- else if(campusScenes.has(current()))go(page)
  else if(page!==two(mod*2+1))go(two(mod*2+1))
  else if(mod)go('01')
 }
@@ -57,8 +57,7 @@ function paintNav(){
 }
 function menu(mapping){
  for(const g of els('#场景功能 g[id]')){
- const label=g.id.replace('按钮',''),feature=[...campusScenes.values()].find(s=>s.home===page&&s.name===label),a=feature?()=>go(feature.id):mapping[label]
- if(feature?.id===current())g.classList.add('active-scene')
+ const label=g.id.replace('按钮',''),a=mapping[label]
  if(!g.querySelector('text'))continue
  g.append(make('rect',{x:-69,y:-45,width:138,height:122,fill:'transparent'}))
  bind(g,a||(()=>msg(label+'功能暂未开放')),label)
@@ -69,24 +68,19 @@ function render(){
  cancelAnimationFrame(flowFrame)
  modal.close();$('#notice').textContent='';$('#hint').textContent=''
  const previous=page,offset=stage.scrollTop
- cancelAnimationFrame(routeFrame)
- const feature=campusScenes.get(current())
- page=feature?.home||current();mod=page==='more'||/^t\d$/.test(page)?6:/^\d\d$/.test(page)?Math.floor((+page-1)/2):7
+ page=current();mod=page==='more'||/^t\d$/.test(page)?6:/^\d\d$/.test(page)?Math.floor((+page-1)/2):7
  detail=page==='more'||/^\d\d$/.test(page)&&+page%2===0
- const title=feature?feature.name:detail?'数据详情':page.startsWith('t')?'网络拓扑':['pit','xray'].includes(page)?'刨坑分析':mod===7&&page!=='15'?'实景对照':'首页'
+ const title=detail?'数据详情':page.startsWith('t')?'网络拓扑':['pit','xray'].includes(page)?'刨坑分析':mod===7&&page!=='15'?'实景对照':'首页'
  document.title=names[mod]+' · '+title+' | 中国民航大学智慧运营中心'
  screenNode.innerHTML=pages[page]
  svg=screenNode.firstElementChild;el=s=>svg.querySelector(s);els=s=>[...svg.querySelectorAll(s)];roots=[...svg.children]
  svg.setAttribute('aria-label',names[mod]+title)
  paintNav()
- if(feature)canvas=renderCampusScene(feature)
- else {
  if(mod===5)energy()
  else if(mod===6)ict()
  else if(mod===7)pipes()
  else panels()
  canvas=original?[3536,728]:arrange()
- }
  svg.setAttribute('viewBox','0 0 '+canvas.join(' '))
  $('#format').setAttribute('aria-pressed',original)
  $('#adaptive').setAttribute('aria-pressed',!original)
@@ -96,7 +90,9 @@ function render(){
  })
  scale=1;resizeCanvas();stage.scrollTo(0,keep?offset:0)
  if(detail)enableCharts()
- if(!feature)installChartHover(svg)
+ installChartHover(svg)
+ if(page==='01')mountOverview()
+ else overviewBack=null
 }
 function resizeCanvas(){
  const [w,h]=canvas
@@ -137,10 +133,10 @@ function start(){
  if(['+','=','-'].includes(e.key))zoom(e.key==='-'?scale/1.3:scale*1.3)
  if(e.key==='f')$('#expand').click()
  })
- stage.addEventListener('dblclick',e=>{if(!e.target.closest('[data-action],.campus-scene,input'))zoom(scale>1?1:2.2,e.clientX,e.clientY)})
+ stage.addEventListener('dblclick',e=>{if(!e.target.closest('[data-action],input'))zoom(scale>1?1:2.2,e.clientX,e.clientY)})
  stage.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.007),e.clientX,e.clientY)}},{passive:false})
  let drag
- stage.onpointerdown=e=>{if(e.pointerType==='mouse'&&scale>1&&!e.target.closest('[data-action],.campus-scene,input,[data-route],[role=button]')){
+ stage.onpointerdown=e=>{if(e.pointerType==='mouse'&&scale>1&&!e.target.closest('[data-action],input,[data-route],[role=button]')){
  drag=[e.clientX,e.clientY,stage.scrollLeft,stage.scrollTop];stage.setPointerCapture(e.pointerId)}}
  stage.onpointermove=e=>{if(drag){stage.scrollLeft=drag[2]+drag[0]-e.clientX;stage.scrollTop=drag[3]+drag[1]-e.clientY}}
  stage.onlostpointercapture=()=>drag=null
