@@ -1,21 +1,27 @@
 .overview{position:relative;height:100%;font:19px "Microsoft YaHei",sans-serif;color:#e7f6ff;pointer-events:none;--cyan:#80eaff;--edge:555px}
 .overview.regular{--edge:589px}
+body:has(.overview .ov-meeting) #modal:not(.large){
+ margin-left:min(32vw,calc(100vw - min(790px,94vw) - 3vw));
+}
+body:has(.overview .ov-room) #modal:not(.large){
+ margin-left:min(16vw,calc(100vw - min(790px,94vw) - 3vw));
+}
 .overview :is(button,aside,.ov-video,.ov-levels){pointer-events:auto}
 .overview button{border:0;background:none;padding:0;border-radius:0}
-.overview aside,.ov-video{
- position:absolute;right:var(--edge);top:22px;width:516px;max-height:calc(100% - 44px);
+.overview aside,.ov-video,.ov-panel{
+ position:absolute;left:var(--edge);top:22px;width:516px;max-height:calc(100% - 44px);
  display:flex;flex-direction:column;padding:0 22px 18px;overflow:hidden;
  background:radial-gradient(ellipse 95% 310px at 0 0,#337ca443,transparent 82%),linear-gradient(155deg,#102941b8,#07182bd1 76%);
  backdrop-filter:blur(12px) saturate(115%);
  border:1px solid #a7deff50;border-radius:14px;box-shadow:0 18px 42px #020e2045,inset 0 1px #bfefff28;
  animation:ov-show .24s ease-out
 }
-.overview aside:before,.ov-video:before{content:"";position:absolute;left:5%;top:0;width:42%;height:2px;background:linear-gradient(90deg,transparent,#a0f0ff,transparent)}
-.overview header,.ov-sub{display:flex;align-items:center;gap:12px;min-height:65px;font-size:22px;font-weight:600;letter-spacing:1px;color:white}
-.overview header{border-bottom:1px solid #a1e6ff27}
-.overview header svg{color:#80e7ff}
-.overview header small,.ov-sub small{margin-left:auto;color:#9bbbd2;font:15px "Microsoft YaHei";letter-spacing:.5px}
-.overview .ov-close{flex:none;font:25px Arial;width:31px;height:31px;border-radius:50%;color:#dbf5ff;background:#a6dfff10;border:1px solid #bceaff30}
+.overview aside:before,.ov-video:before,.ov-panel:before{content:"";position:absolute;left:5%;top:0;width:42%;height:2px;background:linear-gradient(90deg,transparent,#a0f0ff,transparent)}
+:is(.overview,.ov-panel) header,.ov-sub{display:flex;align-items:center;gap:12px;min-height:65px;font-size:22px;font-weight:600;letter-spacing:1px;color:white}
+:is(.overview,.ov-panel) header{border-bottom:1px solid #a1e6ff27}
+:is(.overview,.ov-panel) header svg{color:#80e7ff}
+:is(.overview,.ov-panel) header small,.ov-sub small{margin-left:auto;color:#9bbbd2;font:15px "Microsoft YaHei";letter-spacing:.5px}
+:is(.overview,.ov-panel) .ov-close{padding:0;flex:none;font:25px Arial;width:31px;height:31px;border-radius:50%;color:#dbf5ff;background:#a6dfff10;border:1px solid #bceaff30}
 .ov-sub{font-size:19px;min-height:48px}
 .ov-sub:before{content:"";width:4px;height:16px;background:#8ee7ff;box-shadow:6px 0 #75d9ff60;transform:skew(-20deg);margin-right:5px}
 .ov-stats{--s0:#83b9ff;--s1:#71efd1;--s2:#ffd38d;padding:13px 0 16px;border-bottom:1px solid #94dfff30}
@@ -47,8 +53,8 @@
 .overview .ov-play{border-radius:50%;height:26px;width:26px;background:#20638655;border:1px solid #89e4ff88;font:12px Arial;color:#95e7ff;padding-left:2px}
 .overview .ov-video header{min-height:44px;padding:0 10px;font-size:18px}
 .ov-video header button{margin-left:auto}
-.ov-video{width:395px;top:auto;bottom:178px;right:calc(var(--edge) + 530px);padding:5px}
-.regular .ov-video{right:1118px;bottom:185px;width:290px}
+.ov-video{width:395px;top:auto;bottom:178px;left:calc(var(--edge) + 530px);padding:5px}
+.regular .ov-video{left:calc(var(--edge) + 530px);bottom:185px;width:290px}
 .ov-video div{height:185px;display:grid;place-items:center;background:#04101d;color:#80a3be}
 .ov-display{--on:#71efd1;--off:#83b9ff}
 .ov-display .ov-stats{--s0:var(--on);--s1:var(--off)}
@@ -113,7 +119,7 @@
 .sw-log .sw-head{position:sticky;top:0;z-index:1;background:linear-gradient(105deg,#324e65,#21374b);border-radius:5px;font-size:16px;color:#cdeafa}
 .sw-head span:first-child{padding-left:21px}
 .sw-log .sw-head span:last-child{letter-spacing:0;color:inherit}
-.ov-nav-host{position:absolute;inset:0;pointer-events:none;container-type:size}
+.ov-nav-host{position:absolute;inset:0;pointer-events:none;container-type:size;z-index:6}
 .ov-levels{
  position:absolute;right:16%;bottom:5%;max-height:83%;width:8.6em;
  display:grid;overflow:auto;pointer-events:auto;overscroll-behavior:contain;

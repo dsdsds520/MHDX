@@ -1,6 +1,6 @@
 'use strict'
 let overviewBack
-function mountOverview(){
+function mountOverview(onBuildingChange){
  const wide=original,[w,h]=canvas,top=wide?74:144
  const sections=['智慧教室','宣传大屏','会议室管理','一卡通概览']
  const buildings=[
@@ -31,17 +31,20 @@ function mountOverview(){
  ['09:02','C','0638'],['08:42','A','0638'],['08:18','B','0351'],['08:05','A','1079']
  ]
  let picking=false,lastBuilding=-1
- let active=-1,site=-1,floor='',filter=-1,preview=-1
+ let active=-1,site=-1,floor='',filter=-1,preview=-1,returnToMap=null
  const layer=make('foreignObject',{x:0,y:top,width:w,height:h-top,'pointer-events':'none'})
  const root=document.createElement('div')
  root.className='overview'+(wide?'':' regular')
- layer.append(root);const dock=el('#场景功能');svg.insertBefore(layer,wide?dock:dock.parentNode)
+ layer.append(root);const dock=el('#场景功能')
+ const reference=wide?dock:dock?.parentNode
+ svg.insertBefore(layer,reference?.parentNode===svg?reference:null)
+ const overviewPage=page==='01'
  
  const buttons=els('#场景功能 g[id]').filter(g=>sections.includes(g.id.replace('按钮','')))
  function open(i){
  picking=false;active=i===active?-1:i;filter=-1;preview=-1;site=-1;floor='';draw()
  }
- menu(Object.fromEntries(sections.map((name,i)=>[name,()=>open(i)])))
+ if(overviewPage)menu(Object.fromEntries(sections.map((name,i)=>[name,()=>open(i)])))
  function btn(parent,text,fn,cls='',selected=false){
  const b=document.createElement('button')
  b.type='button';b.className=cls;b.onclick=fn
@@ -65,22 +68,35 @@ function mountOverview(){
  else return false
  draw();return true
  }
- overviewBack=backOne
  // 导航独立于 SVG 画布，直接按浏览器像素排字。
  const navHost=document.createElement('div')
  navHost.className='ov-nav-host'+(wide?'':' regular')
  screenNode.append(navHost)
  function draw(){
+ const focus=onBuildingChange?.(site>=0,buildings[site]?.[0],floor)
  navHost.replaceChildren()
  const rail=document.createElement('nav')
  rail.className='ov-levels'
- if(active<0)navHost.append(rail)
+ navHost.append(rail)
  root.replaceChildren()
- buttons.forEach(g=>g.setAttribute('aria-pressed',String(g.id.replace('按钮','')===sections[active])))
+ if(overviewPage)buttons.forEach(g=>g.setAttribute('aria-pressed',String(g.id.replace('按钮','')===sections[active])))
  if(site>=0){
  const [name,pic,levels]=buildings[site]
+ if(focus){
+  root.innerHTML='<div class="ov-photo" style="overflow:hidden"><img alt=""></div>'
+  const image=root.querySelector('img')
+  image.src=focus.url
+  const zoom=wide?2.6:3
+  const y=Math.max(50/zoom,Math.min(100-50/zoom,focus.y))
+  const transform='translate('+(50-focus.x*zoom)+'%,'+(50-y*zoom)+'%) scale('+zoom+')'
+  Object.assign(image.style,{width:'100%',height:'100%',transformOrigin:'0 0',transform})
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   image.animate([{transform:'none'},{transform}],{duration:650,easing:'cubic-bezier(.22,.68,.25,1)'})
+  drawLevels(rail,site)
+  return
+ }
  const shot=levels[floor]||pic
- root.innerHTML='<div class="ov-photo" style="background-image:url(assets/overview/'+two(shot)+'.png)"></div>'
+ root.innerHTML='<div class="ov-photo" style="overflow:hidden"><div class="ov-floor-image" style="position:absolute;inset:0;background:inherit;background-image:url(assets/overview/'+two(shot)+'.png)"></div></div>'
  // 原图里已带文字的房间标记，点击区域按背景图实际缩放比例同步。
  const rooms={
  62:[[1146,342,'实验室']],
@@ -131,10 +147,12 @@ function mountOverview(){
  }
  if(f)choice.title=name+' · '+f
  })
- btn(rail,'返回楼栋',()=>{site=-1;floor='';picking=true;draw()},'ov-exit').insertAdjacentHTML('afterbegin',glyph('M10 6l-6 6 6 6M4 12h16'))
+ btn(rail,'返回楼栋',()=>{
+ if(returnToMap)return returnToMap()
+ site=-1;floor='';picking=true;draw()
+ },'ov-exit').insertAdjacentHTML('afterbegin',glyph('M10 6l-6 6 6 6M4 12h16'))
  }
- if(active<0){
- buildings.forEach(([name,,,x,y],i)=>{
+ if(active<0&&overviewPage)buildings.forEach(([name,,,x,y],i)=>{
  if(x==null)return
  const b=btn(root,name,()=>{site=i;picking=false;draw()},'ov-hot')
  b.setAttribute('aria-label','查看'+name)
@@ -143,7 +161,7 @@ function mountOverview(){
  })
 
  rail.classList.add('ov-buildings')
- const toggle=btn(rail,picking?'选择楼栋':'楼栋',()=>{picking=!picking;draw()},'ov-building-toggle')
+ const toggle=btn(rail,picking?'选择楼栋':'楼栋',()=>{active=-1;preview=-1;picking=!picking;draw()},'ov-building-toggle')
  toggle.setAttribute('aria-expanded',String(picking))
  if(picking){
  const list=document.createElement('div')
@@ -156,8 +174,7 @@ function mountOverview(){
  const recent=list.querySelector('.ov-recent')
  if(recent)list.scrollTop=recent.offsetTop-(list.clientHeight-recent.offsetHeight)/2
  }
- return
- }
+ if(active<0)return
  const aside=document.createElement('aside')
  if(active===1)aside.className='ov-display'
  root.append(aside)
@@ -275,6 +292,19 @@ function mountOverview(){
  video()
  }
  draw()
+ return {back:backOne,refresh:draw,floors:name=>Object.keys(buildings.find(b=>b[0]===name)?.[2]||{}),focusBuilding(name,onExit){
+ const index=buildings.findIndex(item=>item[0]===name)
+ if(index<0)return
+ site=index;picking=false;returnToMap=onExit
+ floor=''
+ navHost.hidden=false
+ draw()
+ },reset(visible){
+  returnToMap=null
+  site=-1;floor='';picking=false
+  navHost.hidden=!visible
+  draw()
+ }}
 }
 
 

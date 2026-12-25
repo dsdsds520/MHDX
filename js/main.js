@@ -38,7 +38,8 @@ function go(id){
 }
 function back(){
  if(modal.open)return modal.close()
- if(page==='01'&&overviewBack())return
+ if(overviewBack?.())return
+ if(page==='03'&&securityBack?.())return
  if(scale!==1)return zoom(1)
  if(navStack.length)history.back()
  else if(page!==two(mod*2+1))go(two(mod*2+1))
@@ -91,8 +92,10 @@ function render(){
  scale=1;resizeCanvas();stage.scrollTo(0,keep?offset:0)
  if(detail)enableCharts()
  installChartHover(svg)
- if(page==='01')mountOverview()
- else overviewBack=null
+ overviewBack=null
+ securityBack=null
+ if(page==='03')securityBack=mountSecurity()
+ else if(!detail&&!page.startsWith('t'))overviewBack=mountOverview().back
 }
 function resizeCanvas(){
  const [w,h]=canvas
@@ -133,7 +136,17 @@ function start(){
  if(['+','=','-'].includes(e.key))zoom(e.key==='-'?scale/1.3:scale*1.3)
  if(e.key==='f')$('#expand').click()
  })
- stage.addEventListener('dblclick',e=>{if(!e.target.closest('[data-action],input'))zoom(scale>1?1:2.2,e.clientX,e.clientY)})
+ stage.addEventListener('dblclick',e=>{
+  if(e.target.closest('.ov-levels'))return
+  if(page==='03'&&screenNode.querySelector('.sec-host:not([hidden]) .sec-camera-focus,.sec-in-building')){
+   e.preventDefault()
+   if(e.target.closest('button,input,[data-action],[role=button],.sec-info'))return
+   securityBack({toDistribution:true})
+   if(scale!==1)zoom(1)
+   return
+  }
+  if(!e.target.closest('[data-action],input'))zoom(scale>1?1:2.2,e.clientX,e.clientY)
+ })
  stage.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.007),e.clientX,e.clientY)}},{passive:false})
  let drag
  stage.onpointerdown=e=>{if(e.pointerType==='mouse'&&scale>1&&!e.target.closest('[data-action],input,[data-route],[role=button]')){
