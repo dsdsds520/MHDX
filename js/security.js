@@ -1,6 +1,6 @@
 'use strict'
 let securityBack
-function mountSecurity(){
+function mountSecurity(people=false){
  let mode='',selected=null,popup=null,large=null
  const host=document.createElement('div')
  host.className='sec-host'+(original?'':' regular')
@@ -16,14 +16,18 @@ function mountSecurity(){
  }
  const baseFilter=backdrop.style.filter
  const sceneFilter=original?'blur(6px) brightness(.88)':'blur(3px) brightness(.88)'
- const floorModes=['摄像头','消防设施','紧急报警','门禁']
+ const floorModes=['摄像头','消防设施','紧急报警','门禁','闸机可视']
  let focusedBuilding=false,insideBuilding=false,currentFloor=''
- // 室外闸机与楼栋共用校园坐标，楼内每层展示五个演示门禁。
+ // 楼内每层展示五个演示门禁。
  const gatePlaces=[0,2,4,5,6]
- const gates=[['西门闸机',18,31],['南门出口闸机',44,77],['南门入口闸机',56,77]]
  const accessBuildings=[['体育馆',21,49],['活动中心',32,72],['图书馆',49,34],['实验楼',63,40],
   ['公共教学楼',72,58],['食堂',66,73],['飞行教学楼',80,40],['飞行模拟仓',37,31],
   ...Array.from({length:6},(_,i)=>['宿舍楼'+(i+1)+'#',28+i*8,19])]
+ const campusGates=[['西门闸机',19,32],['北门闸机',58,29],['南门出口闸机',43,77],['南门入口闸机',57,77]]
+ const gateSites=accessBuildings.filter(([name])=>name==='图书馆'||name.startsWith('宿舍楼'))
+ function gatePlace(name){
+  return name.replace(/^宿舍楼(\d+)#$/,'$1号宿舍楼')
+ }
  const buildings=mountOverview((inBuilding,name,floor)=>{
   insideBuilding=inBuilding
   host.querySelector('.sec-camera-floor')?.remove()
@@ -33,7 +37,7 @@ function mountSecurity(){
   host.classList.toggle('sec-in-building',focusedBuilding)
   host.hidden=inBuilding&&!focusedBuilding
   if(focusedBuilding&&floor)floorDevices(name,floor)
-  fitBoundary(!inBuilding&&(mode==='周界'||mode==='门禁'||mode==='摄像头'&&!selected))
+  fitBoundary(!inBuilding&&(mode==='周界'||mode==='闸机可视'||mode==='门禁'||mode==='摄像头'&&!selected))
   if(inBuilding)backdrop.style.filter=baseFilter
   else if(host.querySelector('.sec-frame'))backdrop.style.filter=sceneFilter
   if(focusedBuilding&&!floor){
@@ -43,11 +47,11 @@ function mountSecurity(){
     const total=Number(marker.dataset.count)
     // 演示状态互斥，三项合计与楼栋标记一致。
     const offline=Math.round(total*.05),fault=Math.round(total*.025)
-    distributionChart(mode==='摄像头'?'台':'个',[
+    distributionChart(mode==='摄像头'||people?'台':'个',[
      ['正常',total-offline-fault,'#8ceace'],['离线',offline,'#ffd18c'],['故障',fault,'#ff907f']
     ])
    }
-   const access=mode==='门禁'&&accessBuildings.find(([label])=>label===name)
+   const access=(mode==='门禁'||mode==='闸机可视')&&accessBuildings.find(([label])=>label===name)
    if(access)return {url:backdrop.href.baseVal,x:access[1],y:access[2]}
    const target=cameras.find(([label,,,count])=>count&&label===name)
     ||blocks.find(([label])=>label===name)
@@ -103,7 +107,7 @@ function mountSecurity(){
   const rect=photo.getBoundingClientRect()
   const x=bounds.left+bounds.width*parseFloat(source.style.left)/100
   const y=bounds.top+bounds.height*parseFloat(source.style.top)/100
-  const zoom=frame.dataset.shot==='gate-clean'?2.6:photo===backdrop?2.15:1.75
+  const zoom=photo===backdrop?2.15:1.75
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
   const dx=clamp(bounds.left+bounds.width*.53-x, (rect.right-x)*(1-zoom),(rect.left-x)*(1-zoom))
   const dy=clamp(bounds.top+bounds.height*.5-y, (rect.bottom-y)*(1-zoom),(rect.top-y)*(1-zoom))
@@ -133,7 +137,10 @@ function mountSecurity(){
   const fade=panel.animate([{opacity:1,scale:1},{opacity:0,scale:.86}],{
    duration:220,easing:'ease-in',fill:'forwards'
   })
-  if(building){
+  const south=panel.source.closest('.south-view')
+  if(south){
+   motion.push(south.animate([{opacity:1,scale:1},{opacity:0,scale:.84}],{duration:400,fill:'forwards',easing:'ease-in'}))
+  }else if(building){
    const image=screenNode.querySelector('.ov-photo img')
    if(image)motion.push(image.animate([{transform:image.style.transform},{transform:'none'}],
     {duration:520,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}))
@@ -148,7 +155,13 @@ function mountSecurity(){
    if(popup===panel&&host.isConnected)finish()
   },()=>{})
  }
- function closeInfo(){
+ function closeInfo(keepSouth=false){
+  const southView=host.querySelector('.south-view')
+  if(southView&&!keepSouth){
+   southView.remove()
+   host.querySelector('.sec-campus')?.removeAttribute('hidden')
+   backdrop.style.filter=baseFilter
+  }
   motion.forEach(animation=>animation.cancel())
   motion=[]
   const frame=host.querySelector('.sec-zoom')
@@ -160,8 +173,8 @@ function mountSecurity(){
  }
  function info(source,title,rows){
   if(popup?.source===source){dismissInfo();return}
-  closeInfo()
-  const alreadyFocused=!!source.closest('.sec-camera-focus')
+  closeInfo(!!source.closest('.south-view'))
+  const alreadyFocused=!!source.closest('.sec-camera-focus,.south-view')
   const building=source.matches('[data-building-name]')
   if(!alreadyFocused&&!building)focusPoint(source)
   popup=document.createElement('section');popup.className='sec-info ov-panel';popup.source=source
@@ -251,21 +264,45 @@ function mountSecurity(){
   return '<svg class="sec-still" viewBox="'+x+' '+y+' 474 263" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/security/wall-demo.png" width="1448" height="1086"/></svg>'
  }
  const gateStates=new Map()
- function gateInfo(source,name){
+ function gateInfo(source,name,place=name.slice(0,-2),direction){
+  if(place.startsWith('南门')&&!source.closest('.south-view')){
+   closeInfo()
+   source.parentNode.hidden=true
+   const view=scene('gate-clean')
+   view.classList.add('south-view')
+   view.style.setProperty('--gate-x',name.includes('入口')?'80.5%':'19.5%')
+   source=point(view,50,53,name,b=>gateInfo(b,name),'sec-watch')
+   decorateCamera(view,source,name,53,null,people?'闸机可视':'门禁')
+  }
   info(source,name)
   if(!popup)return
-  const west=name==='西门闸机',entry=name.includes('入口')
+  const entry=name.includes('入口')
   popup.classList.add('sec-gate')
   const stats=label(popup,'div','')
   stats.className='gate-stats'
   stats.innerHTML='<span>今日进人数<strong>4,318</strong></span><span>今日出人数<strong>3,226</strong></span>'
   const records=label(popup,'details','')
   label(records,'summary','人员通行记录')
-  for(const time of (entry?['12:28','12:24','12:20']:['12:29','12:26','12:18'])){
-   const row=label(records,'div',time)
-   label(row,'span',west&&time==='12:26'?'进校':entry?'进校':'出校')
+  const recent=(passageData??=makePassages()).filter(r=>!r.blocked&&r.place===place&&(!direction||r.dir===direction))
+  const incoming=recent.filter(r=>r.dir==='入').length
+  stats.querySelectorAll('strong').forEach((n,i)=>n.textContent=(i?recent.length-incoming:incoming).toLocaleString())
+  for(const record of recent.slice(0,3)){
+   const row=label(records,'div',record.time)
+   label(row,'span',record.dir==='入'?'进入':'离开')
    label(row,'span','验证通过')
   }
+  button(records,'查看通行明细',()=>{
+   if(!people){
+    show(name+' · 通行明细（演示数据）','<div></div>',true)
+    peopleRecords(article.firstChild,place)
+    return
+   }
+   mode='通行记录';draw()
+   const fields=host.querySelector('form').elements
+   fields.place.value=place
+   if(direction)fields.direction.value=direction
+   fields.place.dispatchEvent(new Event('change',{bubbles:true}))
+  },'gate-toggle').textContent='查看通行明细 ›'
   const control=label(popup,'div','通道远程控制（模拟）')
   control.className='gate-control'
   const toggle=button(control,'模拟通道远程控制',()=>setState(!gateStates.get(name)),'gate-toggle')
@@ -276,7 +313,8 @@ function mountSecurity(){
   }
   toggle.setAttribute('role','switch')
   setState(gateStates.get(name)??true)
-  if(west)return
+
+  if(!place.startsWith('南门'))return
   const preview=label(popup,'div','')
   preview.className='gate-preview'
   preview.innerHTML=still(entry?0:1)
@@ -342,8 +380,12 @@ function mountSecurity(){
     anchor.style.left=marker.style.left
     anchor.style.top=marker.style.top
     anchor.style.setProperty('--stem',marker.style.getPropertyValue('--stem'))
-    marker.style.animationDelay=Math.round(top*2)+'ms'
     marker.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32"></svg>'
+    if(people){
+     marker.firstChild.innerHTML='<path fill="currentColor" d="M3 5h26v4H3zm4 6h5v14h3v3H4v-3h3zm13 0h5v14h3v3H17v-3h3zM13 14h6v3h-6z"/>'
+     label(marker,'span',name)
+     return
+    }
     const shape=dock.querySelector('#'+icon+' [fill*=keyInk]')
     if(icon==='摄像头')marker.firstChild.append(shape.cloneNode(true))
     else{
@@ -356,6 +398,20 @@ function mountSecurity(){
  function floorDevices(name,floor){
   const frame=document.createElement('div')
   frame.className='sec-campus sec-perimeter sec-camera-floor'
+  if(mode==='闸机可视'){
+   host.append(frame)
+   if(floor!=='1F'||!gateSites.some(([site])=>site===name)){
+    const note=label(frame,'span','该楼层暂无闸机')
+    note.style.cssText='position:absolute;left:50%;top:28%;translate:-50%;background:#132b40df;color:white;padding:.5em 1em;border-radius:.4em'
+    return
+   }
+   for(const [dir,x] of [['入',39],['出',61]]){
+    const place=gatePlace(name),title=dir+'口闸机'
+    const pin=point(frame,x,54,title,b=>gateInfo(b,place+' · '+title,place,dir),'sec-watch')
+    decorateCamera(frame,pin,title,54)
+   }
+   return
+  }
   const level=floor.replace('-','B').replace('F','')
   const fireTypes=['消防栓','烟感','温感','烟感','消防栓','手报','烟感']
   const prefix={'消防设施':'XF','紧急报警':'BJ','门禁':'MJ','摄像头':'CAM'}[mode]
@@ -385,22 +441,56 @@ function mountSecurity(){
  function draw(){
   closeInfo();host.replaceChildren();large=null
   buildings.reset(mode!=='视频墙')
-  fitBoundary((mode==='周界'||mode==='门禁'||mode==='摄像头'&&!selected))
+  fitBoundary((mode==='周界'||mode==='闸机可视'||mode==='门禁'||mode==='摄像头'&&!selected))
   backdrop.style.filter=baseFilter
   for(const panel of els('#告警态势,#设备与处置'))panel.style.visibility=mode==='视频墙'?'hidden':''
   for(const g of dock.querySelectorAll('[aria-label]'))g.setAttribute('aria-pressed',String(g.getAttribute('aria-label')===mode))
+  if(people){
+   if(mode==='通行记录'){
+    const panel=label(host,'section','')
+    panel.className='sec-info ov-panel people-panel'
+    panel.dataset.action='1'
+    const header=label(panel,'header','人员通行记录')
+    header.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 21H4V3h11l4 4v3M8 8h5M8 12h3"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/></svg>')
+    label(header,'small','演示数据')
+    button(header,'关闭通行记录',()=>backScene(),'ov-close').textContent='×'
+    peopleRecords(label(panel,'div',''))
+   }
+   if(mode==='闸机可视'){
+    const gate=label(host,'div','')
+    gate.className='sec-campus sec-perimeter'
+    for(const [name,x,y] of [...campusGates,...gateSites]){
+     const building=gateSites.some(([site])=>site===name)
+     const title=building?gatePlace(name):name
+     const marker=point(gate,x,y,building?title+' · 2 台闸机':name,b=>building?buildings.focusBuilding(name,draw):gateInfo(b,name),'sec-watch')
+     decorateCamera(gate,marker,title,y)
+     if(building){
+      marker.dataset.buildingName=name
+      marker.dataset.count=2
+      label(marker,'b',2)
+     }
+     if(!original){
+      if(x===19)marker.style.setProperty('--shift','45%')
+      if(y===19&&x%16===12)marker.style.setProperty('--stem','4em')
+     }
+    }
+   }
+   return
+  }
   if(!mode){scene(11);return}
   if(mode==='视频墙'){wall();return}
   if(mode==='消防设施'||mode==='紧急报警'){buildingMarks();return}
   if(mode==='门禁'){
    const gate=label(host,'div','')
    gate.className='sec-campus sec-perimeter sec-access'
-   for(const [name,x,y] of [...gates,...accessBuildings]){
+   for(const [name,x,y] of campusGates){
+    const marker=point(gate,x,y,name,b=>gateInfo(b,name),'sec-watch')
+    decorateCamera(gate,marker,name,y,null,'门禁')
+    if(!original&&x===19)marker.style.setProperty('--shift','45%')
+   }
+   for(const [name,x,y] of accessBuildings){
     const count=buildings.floors(name).length*gatePlaces.length
-    const marker=point(gate,x,y,count?name+'门禁 '+count+' 个':name,b=>{
-     if(count)buildings.focusBuilding(name,draw)
-     else gateInfo(b,name)
-    },'sec-watch')
+    const marker=point(gate,x,y,name+'门禁 '+count+' 个',()=>buildings.focusBuilding(name,draw),'sec-watch')
     decorateCamera(gate,marker,name,y,null,'门禁')
     if(!original){
      if(name.startsWith('宿舍楼')&&x%16===12)marker.style.setProperty('--stem','4em')
@@ -479,7 +569,7 @@ function mountSecurity(){
   })
   host.append(frame)
  }
- menu(Object.fromEntries(names.map(name=>[name,()=>{
+ menu(Object.fromEntries((people?['通行记录','闸机可视']:names).map(name=>[name,()=>{
   mode=mode===name?'':name;selected=null
   if(currentFloor&&floorModes.includes(mode)){
    for(const g of dock.querySelectorAll('[aria-label]'))g.setAttribute('aria-pressed',String(g.getAttribute('aria-label')===mode))
@@ -489,3 +579,4 @@ function mountSecurity(){
  draw()
  return backScene
 }
+

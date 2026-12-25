@@ -17,7 +17,7 @@ function grid(title,cols,data,filters=[],initialRow){
  article.querySelector('.row').onchange=update;update()
 }
 function alertList(){grid('告警列表',['日期','时间','级别','告警类型','告警地点','状态'],security,[0,3,2,5])}
-function access(index){grid('宿舍楼人员通行记录',['宿舍楼','进入人数','离开人数'],dorms,[0],dorms[index])}
+function access(index){show('宿舍楼人员通行记录 · 演示数据','<div class="people-detail"></div>',true);peopleRecords(article.firstChild,dorms[index][0])}
 function events(){grid('异常车辆与异常停车',['发生时间','异常类型','出入口或停车区','关联记录'],traffic,[1,2])}
 function env(){grid('室内环境告警',['设备 ID','位置','类型','实测值','参考值','时间'],environment,[1,2])}
 function monitor(index=0){
@@ -66,8 +66,8 @@ function alarmTrendHover(){
 function panels(){
  if(page==='03')alarmTrendHover()
  if(!detail){
- const actions={'摄像头':jumpMonitor,'视频墙':jumpMonitor,'闸机可视':jumpMonitor,'通行记录':page==='05'?()=>access():events,'环境监测':()=>go('10'),'环境告警':env,'消防设施':()=>go('04'),'紧急报警':alertList}
- if(page!=='01'&&page!=='03')menu(actions)
+ const actions={'摄像头':jumpMonitor,'视频墙':jumpMonitor,'闸机可视':jumpMonitor,'通行记录':events,'环境监测':()=>go('10'),'环境告警':env,'消防设施':()=>go('04'),'紧急报警':alertList}
+ if(!['01','03','05','07'].includes(page))menu(actions)
  const maps={
  '01':[[0,85,530,204,'06','人员出入统计'],[0,289,530,188,'12','能源详情'],[0,477,530,230,'04','设备统计'],[3000,89,536,205,'08','车位详情'],[3000,304,536,172,'08','车辆通行'],[3000,476,536,216,'08','分时车流']],
  '03':[[0,463,538,255,alertList,'告警摘录'],[0,85,538,373,'04','告警详情'],[3000,85,530,610,'04','安防设备详情']],

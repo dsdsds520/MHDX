@@ -121,7 +121,7 @@ body:has(.overview .ov-room) #modal:not(.large){
 .sw-log .sw-head span:last-child{letter-spacing:0;color:inherit}
 .ov-nav-host{position:absolute;inset:0;pointer-events:none;container-type:size;z-index:6}
 .ov-levels{
- position:absolute;right:16%;bottom:5%;max-height:83%;width:8.6em;
+ position:absolute;right:16%;bottom:5%;max-height:83%;width:7.35em;
  display:grid;overflow:auto;pointer-events:auto;overscroll-behavior:contain;
  font:400 clamp(12px,2.05cqh,20px)/1.25 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
  font-synthesis:none;text-rendering:optimizeLegibility;
@@ -131,7 +131,7 @@ body:has(.overview .ov-room) #modal:not(.large){
  scrollbar-width:thin;scrollbar-color:#a1ddf899 transparent
 }
 .regular .ov-levels{right:28%;bottom:19%;max-height:66%;font-size:clamp(13px,1.55cqh,20px)}
-.ov-levels span{font-size:.92em}
+.ov-levels strong:first-child{padding-inline:.35em;gap:.5em} .ov-levels span{font-size:.92em}
 .ov-levels button,.ov-levels strong{
  display:flex;position:relative;align-items:center;justify-content:center;gap:.6em;
  border:0;border-radius:0;color:inherit;background:none;padding:0 .7em;white-space:nowrap;
@@ -145,7 +145,7 @@ body:has(.overview .ov-room) #modal:not(.large){
  content:"";width:.22em;height:.94em;transform:skew(-20deg);margin-right:.14em;
  background:linear-gradient(white,#61dfff);box-shadow:.36em 0 #8adfff80
 }
-.ov-buildings{width:10.2em;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.ov-buildings{width:8.5em;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 .ov-buildings:has([aria-expanded=false]){width:auto}
 .ov-building-toggle:after,.ov-building-list button:after{
  content:"";width:.39em;height:.39em;border:solid #bbebff;border-width:1px 1px 0 0;
@@ -154,7 +154,7 @@ body:has(.overview .ov-room) #modal:not(.large){
 .ov-levels .ov-building-toggle{padding:0 1em}
 .ov-building-toggle[aria-expanded=true]:after{margin-left:auto;transform:rotate(135deg)}
 .ov-building-list{position:relative;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8bd8f680 transparent;padding:.25em 0}
-.ov-building-list button{width:100%;justify-content:flex-start;height:clamp(1.8em,4cqh,2.05em);padding:0 1.08em;letter-spacing:.035em}
+.ov-building-list button{width:100%;justify-content:flex-start;height:clamp(1.8em,4cqh,2.05em);padding:0 .8em;letter-spacing:.035em}
 .ov-building-list button:after{margin-left:auto;transform:rotate(45deg);opacity:.48}
 .ov-building-list button:nth-child(7),.ov-building-list button:nth-child(13){border-top:1px solid #d6f3ff26}
 .ov-building-list button.ov-recent,.ov-levels button:is(:hover,:focus-visible){

@@ -100,7 +100,7 @@
 .sec-boundary{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#73f5ffe6;filter:drop-shadow(0 0 3px #00eaff)}
 .sec-boundary polyline{vector-effect:non-scaling-stroke;stroke-width:1.5;stroke-linejoin:round}
 .sec-watch{
- z-index:var(--depth);--shift:0%;position:absolute;translate:calc(-50% + var(--shift)) calc(-100% - var(--stem) + 1px);animation:sec-rise .36s ease-out backwards;
+ z-index:var(--depth);--shift:0%;position:absolute;translate:calc(-50% + var(--shift)) calc(-100% - var(--stem) + 1px);
 }
 .sec-watch,.sec-tag{
  display:flex;align-items:center;gap:.46em;
@@ -119,6 +119,10 @@
 .sec-perimeter .sec-watch svg{width:1.82em;padding:.31em}
 .sec-perimeter .sec-watch span{font-size:.92em}
 .sec-watch-anchor{position:absolute;pointer-events:none;z-index:0}
+@media(prefers-reduced-motion:no-preference){
+ .sec-watch,.sec-watch-anchor{animation:sec-point-in .26s ease-out backwards}
+ @keyframes sec-point-in{from{opacity:0}to{opacity:1}}
+}
 .sec-watch-anchor:before,.sec-watch-anchor:after{
  content:"";position:absolute;left:0;translate:-50% 0;bottom:0;
  width:1px;height:var(--stem);background:linear-gradient(#96eaff80,#b4f5ff);
@@ -201,5 +205,13 @@
 .gate-preview svg{display:block;width:100%;height:10.4em}
 .gate-preview small{position:absolute;bottom:0;left:0;background:#091c30df;color:white;padding:.3em .65em}
 :has(> .sec-host:not([hidden],.sec-in-building) .sec-frame) image[width="3536"]{
- mask-image:linear-gradient(90deg,#000 12%,transparent 24% 76%,#000 88%),linear-gradient(#000 55%,transparent 83%);
+ mask-image:linear-gradient(90deg,#000 12%,transparent 24% 76%,#000 88%),linear-gradient(#000 58%,#0009 82%,#0005 100%);
 }
+.sec-frame.south-view{left:30%;pointer-events:auto}
+.sec-frame.south-view[data-shot="gate-clean"] img{inset:53% auto auto 50%;width:360%;height:480%;translate:calc(-1 * var(--gate-x)) -53%}
+.regular .sec-frame.south-view{left:27%;right:25%}
+@media(prefers-reduced-motion:no-preference){
+ .sec-frame.south-view{animation:south-open .45s ease-out}
+ @keyframes south-open{from{opacity:0;scale:.88}to{opacity:1;scale:1}}
+}
+.sec-host:not(.regular) .south-view{mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent),linear-gradient(transparent,#000 12% 72%,transparent 90%)}

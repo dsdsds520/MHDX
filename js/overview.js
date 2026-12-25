@@ -124,7 +124,7 @@ function mountOverview(onBuildingChange){
  rail.setAttribute('role','navigation')
  rail.setAttribute('aria-label',name+'楼层导航')
  rail.insertAdjacentHTML('afterbegin','<strong><span>'+name+'</span></strong>')
- const options=['',...Object.keys(levels)]
+ const options=['',...Object.keys(levels).sort((a,b)=>parseInt(b,10)-parseInt(a,10))]
  options.forEach(f=>{
  const choice=btn(rail,f||'全楼',()=>{
  if(site===index&&f===floor)return

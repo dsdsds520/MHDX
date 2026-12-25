@@ -39,7 +39,7 @@ function go(id){
 function back(){
  if(modal.open)return modal.close()
  if(overviewBack?.())return
- if(page==='03'&&securityBack?.())return
+ if(securityBack?.())return
  if(scale!==1)return zoom(1)
  if(navStack.length)history.back()
  else if(page!==two(mod*2+1))go(two(mod*2+1))
@@ -76,6 +76,8 @@ function render(){
  screenNode.innerHTML=pages[page]
  svg=screenNode.firstElementChild;el=s=>svg.querySelector(s);els=s=>[...svg.querySelectorAll(s)];roots=[...svg.children]
  svg.setAttribute('aria-label',names[mod]+title)
+ const brand=el('#顶部导航 text[transform="translate(90 53) scale(1 1)"]')
+ if(brand)brand.setAttribute('dy','-5.5')
  paintNav()
  if(mod===5)energy()
  else if(mod===6)ict()
@@ -94,7 +96,8 @@ function render(){
  installChartHover(svg)
  overviewBack=null
  securityBack=null
- if(page==='03')securityBack=mountSecurity()
+ if(page==='03'||page==='05')securityBack=mountSecurity(page==='05')
+ else if(page==='07')overviewBack=mountVehicles()
  else if(!detail&&!page.startsWith('t'))overviewBack=mountOverview().back
 }
 function resizeCanvas(){
